@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>EKRAN · Türkiye TV Rehberi</title>
+<meta name="claude:search" content="EKRAN is a Turkish TV and sports guide. It lists 41 official channel, news, sports and score links in categories, with search, category filters and favorites. Tapping a card opens the channel's own site directly. Also keeps recently opened items, lets you add your own links, reorder favorites and hide sections. Warm cream and deep green look, light and dark mode.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1ea">
+<style>
+:root {
+  --bg:#f4f1ea; --panel:#fffdf8; --ink:#1f3a34; --muted:#6b756f; --line:#ebe6da;
+  --accent:#c0583f; --chip:#f6f2e9; --soft:#e8efe9;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#121715; --panel:#1b2220; --ink:#e9efe9; --muted:#9aa8a0; --line:#2c3633;
+    --accent:#e07a60; --chip:#222b28; --soft:#1f2a26; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#121715; --panel:#1b2220; --ink:#e9efe9; --muted:#9aa8a0; --line:#2c3633;
+  --accent:#e07a60; --chip:#222b28; --soft:#1f2a26; color-scheme:dark;
+}
+html { scroll-padding-top:env(safe-area-inset-top,0px); -webkit-text-size-adjust:100%; background:var(--bg); }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+.wrap { max-width:960px; margin:0 auto; padding:0 16px 24px; }
+button { font:inherit; color:inherit; cursor:pointer; }
+a { color:inherit; text-decoration:none; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+.top { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 0; border-bottom:1px solid var(--line); }
+.brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.14em; font-size:15px; }
+.logo { width:34px; height:30px; border-radius:11px; background:var(--ink); display:grid; place-items:center; }
+.logo svg { width:18px; height:18px; }
+.brand i { color:var(--accent); font-style:normal; }
+.top-r { display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted); }
+.top-r span { display:none; }
+.round { width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:var(--panel); font-size:18px; }
+
+.fav { margin:16px 0; background:var(--panel); border:1px solid var(--line); border-radius:26px; padding:14px 18px; box-shadow:0 8px 28px rgba(31,58,52,.05); }
+.fav-h { display:flex; align-items:center; gap:12px; }
+.fav-ic { width:38px; height:38px; border-radius:14px; background:var(--soft); display:grid; place-items:center; }
+.fav-h b { display:block; font-size:15px; }
+.fav-h small { color:var(--muted); font-size:11px; }
+.fav-n { margin-left:auto; font-size:12px; font-weight:600; }
+.fav-hint { margin:10px 0 0; font-size:12px; color:var(--muted); }
+.fav-grid { margin-top:12px; }
+
+.hero { display:flex; flex-wrap:wrap; align-items:center; gap:20px; padding:28px 0 24px; }
+.hero-t { flex:1 1 280px; }
+.kick { color:var(--accent); font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; display:flex; align-items:center; gap:10px; }
+.kick:before { content:""; width:22px; height:1px; background:var(--accent); }
+.hero h1 { margin:14px 0 8px; font-size:clamp(52px,16vw,84px); line-height:.95; letter-spacing:-.04em; font-weight:800; }
+.hero h2 { margin:0 0 12px; font-size:19px; font-weight:600; opacity:.85; letter-spacing:-.01em; }
+.hero p { margin:0; font-size:14px; line-height:1.6; color:var(--muted); max-width:46ch; }
+.hero-art { flex:0 1 260px; margin:0 auto; }
+.hero-art svg { width:100%; height:auto; display:block; }
+
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:32px; overflow:hidden; box-shadow:0 10px 36px rgba(31,58,52,.06); }
+.p-head { padding:20px 18px 16px; display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; justify-content:space-between; border-bottom:1px solid var(--line); }
+.p-head h3 { margin:6px 0 4px; font-size:26px; letter-spacing:-.03em; }
+.p-head p { margin:0; font-size:12px; color:var(--muted); }
+.search { flex:1 1 220px; max-width:320px; }
+.search input { width:100%; height:44px; border-radius:999px; border:1px solid var(--line); background:var(--chip); color:var(--ink); padding:0 18px; font:inherit; font-size:16px; }
+.chips { display:flex; gap:8px; overflow-x:auto; padding:14px 18px; border-bottom:1px solid var(--line); scrollbar-width:none; }
+.chips::-webkit-scrollbar { display:none; }
+.chip { flex:none; height:36px; padding:0 16px; border-radius:999px; border:1px solid var(--line); background:var(--panel); font-size:13px; }
+.chip[aria-pressed="true"] { background:var(--ink); color:var(--panel); border-color:var(--ink); }
+.meta { display:flex; justify-content:space-between; gap:8px; padding:14px 18px 0; font-size:11px; color:var(--muted); }
+.meta b { color:var(--ink); }
+.body { padding:6px 18px 8px; }
+.sec { padding:16px 0 18px; border-bottom:1px solid var(--line); }
+.sec:last-child { border-bottom:0; }
+.sec-h { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; margin-bottom:12px; }
+.sec-h em { color:var(--accent); font-style:normal; font-size:12px; font-weight:700; }
+.sec-h h4 { margin:0; font-size:19px; letter-spacing:-.02em; }
+.sec-h small { color:var(--muted); font-size:12px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+
+.card { position:relative; border:1px solid var(--line); background:var(--chip); border-radius:22px; min-height:68px; }
+.card > a { display:flex; align-items:center; gap:10px; min-height:66px; padding:10px 40px 10px 10px; border-radius:22px; }
+.card > a:active { opacity:.7; }
+.badge { flex:none; width:40px; height:40px; border-radius:15px; display:grid; place-items:center; font-size:9.5px; font-weight:800; letter-spacing:-.02em; background:var(--soft); color:var(--ink); overflow:hidden; }
+.nm { min-width:0; }
+.nm b { display:block; font-size:13.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nm small { display:block; font-size:10.5px; color:var(--muted); margin-top:2px; line-height:1.25; }
+.hb { position:absolute; top:0; right:0; width:40px; height:40px; border:0; background:none; font-size:15px; color:var(--muted); z-index:2; }
+.hb.on { color:var(--accent); }
+.go { position:absolute; right:10px; bottom:9px; width:22px; height:22px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; font-size:11px; color:var(--muted); pointer-events:none; }
+.empty { padding:28px 0; text-align:center; color:var(--muted); font-size:14px; }
+.note { margin:18px 0 12px; padding:14px 18px; border-radius:22px; background:var(--soft); font-size:12px; color:var(--muted); line-height:1.5; }
+.note b { color:var(--ink); }
+.foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:11px; color:var(--muted); padding:8px 0; }
+.foot b { color:var(--accent); letter-spacing:.1em; }
+.lnk { background:none; border:0; color:var(--accent); font-size:12px; padding:8px; margin-left:auto; }
+.card.fv > a { padding-bottom:42px; }
+.mv { position:absolute; right:8px; bottom:6px; display:flex; gap:6px; z-index:2; }
+.mv button { width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:var(--panel); font-size:16px; line-height:1; padding:0; }
+.mv button:disabled { opacity:.3; }
+.set { margin:16px 0; background:var(--panel); border:1px solid var(--line); border-radius:26px; padding:16px 18px; box-shadow:0 8px 28px rgba(31,58,52,.05); }
+.set-h { display:flex; align-items:center; }
+.set-h b { font-size:16px; }
+.set h5 { margin:18px 0 8px; font-size:13px; }
+.checks { display:flex; flex-wrap:wrap; gap:8px; }
+.checks label { display:flex; align-items:center; gap:8px; padding:6px 14px; min-height:40px; border:1px solid var(--line); border-radius:999px; background:var(--chip); font-size:13px; }
+.checks input { width:18px; height:18px; accent-color:var(--accent); }
+.add { display:grid; gap:8px; }
+.add input { width:100%; height:44px; border-radius:16px; border:1px solid var(--line); background:var(--chip); color:var(--ink); padding:0 14px; font:inherit; font-size:16px; }
+.btn { height:44px; border-radius:999px; border:0; background:var(--ink); color:var(--panel); font-weight:600; }
+.err { min-height:16px; margin:6px 0 0; font-size:12px; color:var(--accent); }
+.crow { display:flex; align-items:center; gap:10px; padding:4px 0; border-top:1px solid var(--line); font-size:13px; }
+.crow span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (hover:hover) { .card:hover { border-color:var(--accent); } }
+@media (min-width:640px) { .top-r span { display:inline; } .wrap { padding:0 24px 32px; } .p-head,.chips,.meta,.body { padding-left:28px; padding-right:28px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fffdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+      <div>EKRAN<i>.</i></div>
+    </div>
+    <div class="top-r"><span>Resmî kaynaklara giden rehber</span><button class="round" id="setBtn" type="button" aria-label="Ayarlar" aria-expanded="false">⚙️</button><button class="round" id="themeBtn" type="button" aria-label="Temayı değiştir">🌙</button></div>
+  </header>
+
+  <section class="set" id="setPanel" hidden aria-label="Ayarlar">
+    <div class="set-h"><b>Ayarlar</b><button class="lnk" id="setClose" type="button">Kapat</button></div>
+    <h5>Gösterilen bölümler</h5>
+    <div class="checks" id="catChecks"></div>
+    <h5>Kendi kanalını ekle</h5>
+    <div class="add">
+      <input id="cName" type="text" placeholder="Kanal adı" maxlength="30" autocomplete="off">
+      <input id="cUrl" type="text" inputmode="url" placeholder="Adres (örn. https://site.com/canli)" autocapitalize="off" autocomplete="off">
+      <button class="btn" id="cAdd" type="button">Ekle</button>
+    </div>
+    <p class="err" id="cErr" role="alert"></p>
+    <h5>Eklediklerim</h5>
+    <div id="cList"></div>
+  </section>
+
+  <section class="fav" aria-label="Favorilerim">
+    <div class="fav-h">
+      <div class="fav-ic">❤️</div>
+      <div><b>Favorilerim</b><small>Seçtiklerin bu tarayıcıda saklanır</small></div>
+      <div class="fav-n" id="favN">0 kaynak</div>
+    </div>
+    <p class="fav-hint" id="favHint">Bir kartta kalbe dokun; favori kanalların ve skor kaynakların burada listelensin.</p>
+    <div class="grid fav-grid" id="favGrid"></div>
+  </section>
+
+  <section class="hero">
+    <div class="hero-t">
+      <div class="kick">Türkiye için yayın rehberi</div>
+      <h1>EKRAN</h1>
+      <h2>Tek Uygulama, Bütün Kanallar ve Spor</h2>
+      <p>Aradığın kanala ya da maç kaynağına, doğru yerden ulaş. EKRAN seni doğrudan kanalların ve güvenilir spor kaynaklarının kendi sayfalarına götürür.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 260 230">
+        <circle cx="130" cy="112" r="108" fill="#e9e2d0" opacity=".85"/>
+        <rect x="40" y="52" width="170" height="112" rx="10" fill="#1f3a34" transform="rotate(4 125 108)"/>
+        <g transform="rotate(4 125 108)">
+          <rect x="49" y="60" width="152" height="94" rx="5" fill="#e6b6a0"/>
+          <path d="M49 120 L140 70 L201 98 L201 154 L49 154Z" fill="#c4705a"/>
+          <circle cx="152" cy="100" r="14" fill="#f0d9a0"/>
+          <path d="M49 154 Q70 114 112 124 Q130 128 135 154Z" fill="#7a9a7e"/>
+          <path d="M120 154 Q140 112 178 118 Q198 122 201 154Z" fill="#a3b57e"/>
+          <path d="M125 164 L125 184 M95 186 L155 186" stroke="#1f3a34" stroke-width="5" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="p-head">
+      <div>
+        <div class="kick">Kaynağına giden kısa yol</div>
+        <h3>Nereye bakmak istersin?</h3>
+        <p>Bir karta dokun; ilgili resmî sayfa yeni sekmede açılır.</p>
+      </div>
+      <div class="search"><input id="q" type="search" placeholder="Kanal ya da kaynak ara" aria-label="Kanal ya da kaynak ara" autocomplete="off"></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="meta"><span><b id="cnt">41 bağlantı</b> · Resmî yayın ve spor kaynakları</span><span>Her kart dış bağlantıdır</span></div>
+    <div class="body" id="body"></div>
+  </section>
+
+  <div class="note"><b>Bağlantı seni doğrudan kaynak sitesine götürür.</b> EKRAN yayınları barındırmaz veya oynatmaz.</div>
+  <div class="foot"><span>Güncel yayın, skor ve program bilgisi için kaynak sitenin kendisini kontrol et.</span><b>EKRAN · TÜRKİYE TV REHBERİ</b></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var T = "https://www.tabii.com/tr/watch/live/";
+  var CATS = [
+    ["ulusal","Ulusal","Türkiye’nin öne çıkan ulusal yayınları"],
+    ["haber","Haber","Gündem ve ekonomi, doğrudan yayından"],
+    ["spor","Spor","Spor yayınlarının resmî canlı sayfaları"],
+    ["eglence","Eğlence","Dizi, yarışma ve yaşam yayınları"],
+    ["belgesel","Belgesel/Kültür","Merak, kültür ve keşif için"],
+    ["cocuk","Çocuk","Çocuk kanallarının resmî yayınları"],
+    ["muzik","Müzik","Müzik kanallarına tek dokunuşla ulaş"],
+    ["skor","Maç & Skor","Güncel skor, fikstür ve futbol kaynakları"],
+    ["ozel","Benim kanallarım","Kendi eklediğin bağlantılar"]
+  ];
+  // [ad, rozet, kategori, adres, alt yazı]
+  var D = [
+    ["TRT 1","TRT","ulusal",T+"trt1"],
+    ["Kanal D","K.D","ulusal","https://www.kanald.com.tr/canli-yayin"],
+    ["atv","atv","ulusal","https://www.atv.com.tr/canli-yayin"],
+    ["TV8","TV8","ulusal","https://www.tv8.com.tr/canli-yayin"],
+    ["NOW","NOW","ulusal","https://www.nowtv.com.tr/canli-yayin"],
+    ["Kanal 7","K7","ulusal","https://www.kanal7.com/canli-izle"],
+    ["Beyaz TV","BEYAZ","ulusal","https://m.beyaztv.com.tr/canli-yayin/?flash=1"],
+    ["Show TV","SHOW","ulusal","https://www.showtv.com.tr/canli-yayin"],
+    ["Star TV","STAR","ulusal","https://www.startv.com.tr/canli-yayin"],
+    ["TRT Haber","TRT","haber","https://www.trthaber.com/canli-yayin"],
+    ["CNN Türk","CNN","haber","https://www.cnnturk.com/canli-yayin"],
+    ["NTV","NTV","haber","https://www.ntv.com.tr/canli-yayin"],
+    ["Habertürk TV","HT","haber","https://www.haberturk.com/tv/canli-yayin"],
+    ["Halk TV","HALK","haber","https://halktv.com.tr/canli-yayin"],
+    ["A Haber","A","haber","https://www.ahaber.com.tr/canli-yayin"],
+    ["TGRT Haber","TGRT","haber","https://www.tgrthaber.com.tr/canli-yayin"],
+    ["Sözcü TV","SÖZ","haber","https://www.sozcu.com.tr/canli-yayin"],
+    ["Bloomberg HT","BHT","haber","https://www.bloomberght.com/tv"],
+    ["24 TV","24","haber","https://www.tv24.com.tr/canli-yayin"],
+    ["TRT Spor","TRT","spor",T+"trtspor"],
+    ["TRT Spor Yıldız","YILDIZ","spor",T+"trtsporyildiz"],
+    ["A Spor","A","spor","https://www.aspor.com.tr/webtv/canli-yayin"],
+    ["HT Spor","HT","spor","https://www.htspor.com/canli-yayin"],
+    ["beIN SPORTS Haber","beIN","spor","https://beinsports.com.tr"],
+    ["FB TV","FB","spor","https://www.fenerbahce.org/fbtv"],
+    ["TV2","TV2","eglence","https://www.teve2.com.tr/canli-yayin"],
+    ["ShowTürk","ST","eglence","https://www.showturk.com.tr/canli-yayin"],
+    ["Show Max","SM","eglence","https://www.showmax.com.tr/canli-yayin"],
+    ["TRT 2","TRT2","belgesel",T+"trt2"],
+    ["TRT Belgesel","TRT","belgesel",T+"trtbelgesel"],
+    ["DMAX","DMAX","belgesel","https://www.dmax.com.tr/canli-izle"],
+    ["TLC","TLC","belgesel","https://www.tlctv.com.tr/canli-izle"],
+    ["Minika Çocuk","mini","cocuk","https://www.minikacocuk.com.tr/webtv/canli-yayin"],
+    ["MinikaGO","GO","cocuk","https://www.minikago.com.tr/webtv/canli-yayin"],
+    ["TRT Çocuk","TRT","cocuk",T+"trtcocuk","tabii’de canlı"],
+    ["TRT Müzik","TRT","muzik",T+"trtmuzik"],
+    ["Kral Pop TV","KRAL","muzik","https://www.kralmuzik.com.tr/tv/kral-pop-tv"],
+    ["Dream Türk","D","muzik","https://www.dreamturk.com.tr/canli-yayin"],
+    ["Maçkolik","MK","skor","https://www.mackolik.com","Canlı sonuçlar"],
+    ["Türkiye Futbol Federasyonu","TFF","skor","https://www.tff.org","Haftanın programı"],
+    ["SofaScore","S","skor","https://www.sofascore.com/tr","Türkiye futbol skorları"]
+  ].map(function (r) { return { name:r[0], ab:r[1], cat:r[2], url:r[3], sub:r[4] || "", key:r[0] }; });
+
+  // Güvenli depolama
+  var mem = {};
+  function load(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : d; } }
+  function save(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  function list(k) { var v = load(k, []); return Array.isArray(v) ? v : []; }
+  function strs(a) { return a.filter(function (x) { return typeof x === "string"; }); }
+  var favs = strs(list("ekran_favs2"));
+  var recents = strs(list("ekran_recent"));
+  var hidden = strs(list("ekran_hidden"));
+  var custom = list("ekran_custom").filter(function (c) {
+    return c && typeof c.id === "string" && typeof c.name === "string" && /^https?:\/\//i.test(c.url || "");
+  });
+  var cat = "all", query = "";
+
+  function $(id) { return document.getElementById(id); }
+  function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; }
+  function norm(s) { return s.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim(); }
+
+  function all() {
+    return D.concat(custom.map(function (c) {
+      return { key:"c:" + c.id, name:c.name, ab:c.name.slice(0, 4).toLocaleUpperCase("tr"), cat:"ozel", url:c.url, sub:"" };
+    }));
+  }
+  function byKey(k) { return all().filter(function (d) { return d.key === k; })[0]; }
+  function isHidden(c) { return hidden.indexOf(c) !== -1; }
+
+  function noteOpen(key) {
+    recents = [key].concat(recents.filter(function (k) { return k !== key; })).slice(0, 6);
+    save("ekran_recent", recents);
+    setTimeout(render, 400);
+  }
+
+  function move(key, dir) {
+    var i = favs.indexOf(key), j = i + dir;
+    if (i === -1 || j < 0 || j >= favs.length) return;
+    favs.splice(j, 0, favs.splice(i, 1)[0]);
+    save("ekran_favs2", favs); render();
+  }
+
+  function toggle(key) {
+    var i = favs.indexOf(key);
+    if (i === -1) favs.push(key); else favs.splice(i, 1);
+    save("ekran_favs2", favs); render();
+  }
+
+  function card(ch, inFav, pos, total) {
+    var on = favs.indexOf(ch.key) !== -1;
+    var c = el("div", "card" + (inFav ? " fv" : ""));
+    var a = el("a"); a.href = ch.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.setAttribute("aria-label", ch.name + " sitesini aç");
+    a.addEventListener("click", function () { noteOpen(ch.key); });
+    a.appendChild(el("span", "badge", ch.ab));
+    var nm = el("span", "nm"); nm.appendChild(el("b", "", ch.name));
+    if (ch.sub) nm.appendChild(el("small", "", ch.sub));
+    a.appendChild(nm);
+    var h = el("button", "hb" + (on ? " on" : ""), on ? "♥" : "♡");
+    h.type = "button"; h.setAttribute("aria-pressed", on);
+    h.setAttribute("aria-label", ch.name + (on ? " favorilerden çıkar" : " favorilere ekle"));
+    h.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); toggle(ch.key); });
+    c.appendChild(a); c.appendChild(h);
+    if (inFav) {
+      var mv = el("div", "mv");
+      var l = el("button", "", "‹"), r = el("button", "", "›");
+      l.type = r.type = "button";
+      l.setAttribute("aria-label", ch.name + " öne al"); r.setAttribute("aria-label", ch.name + " sona al");
+      l.disabled = pos === 0; r.disabled = pos === total - 1;
+      l.addEventListener("click", function () { move(ch.key, -1); });
+      r.addEventListener("click", function () { move(ch.key, 1); });
+      mv.appendChild(l); mv.appendChild(r); c.appendChild(mv);
+    } else {
+      c.appendChild(el("span", "go", "↗"));
+    }
+    return c;
+  }
+
+  function render() {
+    var q = norm(query), body = $("body"), shown = 0, n = 0, pool = all();
+    body.textContent = "";
+
+    if (!q && cat === "all") {
+      var rl = recents.map(byKey).filter(function (d) { return d && !isHidden(d.cat); });
+      if (rl.length) {
+        var rs = el("section", "sec"), rh = el("div", "sec-h");
+        rh.appendChild(el("em", "", "↺")); rh.appendChild(el("h4", "", "Son açılanlar"));
+        var clr = el("button", "lnk", "Temizle"); clr.type = "button";
+        clr.addEventListener("click", function () { recents = []; save("ekran_recent", recents); render(); });
+        rh.appendChild(clr);
+        var rg = el("div", "grid");
+        rl.forEach(function (d) { rg.appendChild(card(d)); });
+        rs.appendChild(rh); rs.appendChild(rg); body.appendChild(rs);
+      }
+    }
+
+    CATS.forEach(function (c) {
+      if (isHidden(c[0]) || (cat !== "all" && cat !== c[0])) return;
+      var items = pool.filter(function (d) { return d.cat === c[0] && (!q || norm(d.name + " " + d.sub).indexOf(q) !== -1); });
+      if (!items.length) return;
+      shown += items.length; n++;
+      var s = el("section", "sec"), h = el("div", "sec-h");
+      h.appendChild(el("em", "", (n < 10 ? "0" : "") + n));
+      h.appendChild(el("h4", "", c[1])); h.appendChild(el("small", "", c[2]));
+      var g = el("div", "grid");
+      items.forEach(function (d) { g.appendChild(card(d)); });
+      s.appendChild(h); s.appendChild(g); body.appendChild(s);
+    });
+    if (!shown) body.appendChild(el("div", "empty", q
+      ? "Sonuç bulunamadı. Başka bir ad dene ya da aramayı temizle."
+      : "Gösterilecek bölüm yok. ⚙️ Ayarlar’dan bölümleri aç ya da kendi kanalını ekle."));
+    $("cnt").textContent = shown + " bağlantı";
+
+    var fl = favs.map(byKey).filter(Boolean);
+    if (fl.length !== favs.length) { favs = fl.map(function (d) { return d.key; }); save("ekran_favs2", favs); }
+    var fg = $("favGrid"); fg.textContent = "";
+    fl.forEach(function (d, i) { fg.appendChild(card(d, true, i, fl.length)); });
+    $("favN").textContent = fl.length + " kaynak";
+    $("favHint").hidden = fl.length > 0;
+  }
+
+  function chips() {
+    var box = $("chips"); box.textContent = "";
+    if (cat !== "all" && (isHidden(cat) || (cat === "ozel" && !custom.length))) cat = "all";
+    var list = [["all", "Tümü"]];
+    CATS.forEach(function (c) {
+      if (isHidden(c[0]) || (c[0] === "ozel" && !custom.length)) return;
+      list.push([c[0], c[1]]);
+    });
+    list.forEach(function (c) {
+      var b = el("button", "chip", c[1]); b.type = "button";
+      b.setAttribute("aria-pressed", cat === c[0]);
+      b.addEventListener("click", function () { cat = c[0]; chips(); render(); });
+      box.appendChild(b);
+    });
+  }
+
+  function drawSettings() {
+    var cc = $("catChecks"); cc.textContent = "";
+    CATS.forEach(function (c) {
+      if (c[0] === "ozel") return;
+      var l = el("label"), i = el("input"); i.type = "checkbox"; i.checked = !isHidden(c[0]);
+      i.addEventListener("change", function () {
+        hidden = hidden.filter(function (h) { return h !== c[0]; });
+        if (!i.checked) hidden.push(c[0]);
+        save("ekran_hidden", hidden); chips(); render();
+      });
+      l.appendChild(i); l.appendChild(document.createTextNode(c[1])); cc.appendChild(l);
+    });
+    var cl = $("cList"); cl.textContent = "";
+    if (!custom.length) cl.appendChild(el("p", "fav-hint", "Henüz kanal eklemedin."));
+    custom.forEach(function (c) {
+      var r = el("div", "crow"); r.appendChild(el("span", "", c.name));
+      var b = el("button", "lnk", "Sil"); b.type = "button";
+      b.setAttribute("aria-label", c.name + " kanalını sil");
+      b.addEventListener("click", function () {
+        custom = custom.filter(function (x) { return x.id !== c.id; });
+        save("ekran_custom", custom); drawSettings(); chips(); render();
+      });
+      r.appendChild(b); cl.appendChild(r);
+    });
+  }
+
+  $("cAdd").addEventListener("click", function () {
+    var name = $("cName").value.trim(), raw = $("cUrl").value.trim(), err = $("cErr"), u;
+    if (!name) { err.textContent = "Kanal adını yaz."; return; }
+    if (!raw) { err.textContent = "Adresi yaz."; return; }
+    if (!/^https?:\/\//i.test(raw)) {
+      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) || /^(javascript|data|file|intent|mailto|tel):/i.test(raw)) {
+        err.textContent = "Adres http ya da https ile başlamalı."; return;
+      }
+      raw = "https://" + raw;
+    }
+    try { u = new URL(raw); } catch (e) { err.textContent = "Adres geçerli görünmüyor."; return; }
+    if (u.hostname.indexOf(".") === -1) { err.textContent = "Adres geçerli görünmüyor."; return; }
+    if (custom.length >= 30) { err.textContent = "En fazla 30 kanal ekleyebilirsin."; return; }
+    custom.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name.slice(0, 30), url: u.href });
+    save("ekran_custom", custom);
+    $("cName").value = ""; $("cUrl").value = ""; err.textContent = "";
+    drawSettings(); chips(); render();
+  });
+
+  function setPanel(open) {
+    $("setPanel").hidden = !open;
+    $("setBtn").setAttribute("aria-expanded", String(open));
+    if (open) drawSettings();
+  }
+  $("setBtn").addEventListener("click", function () { setPanel($("setPanel").hidden); });
+  $("setClose").addEventListener("click", function () { setPanel(false); });
+
+  $("q").addEventListener("input", function (e) { query = e.target.value; render(); });
+
+  // Tema
+  var root = document.documentElement, btn = $("themeBtn");
+  function dark() {
+    var t = root.getAttribute("data-theme");
+    if (t) return t === "dark";
+    return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+  function sync() {
+    var d = dark(); btn.textContent = d ? "☀️" : "🌙";
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", d ? "#121715" : "#f4f1ea");
+  }
+  var st = load("ekran_theme", null);
+  if (st === "light" || st === "dark") root.setAttribute("data-theme", st);
+  btn.addEventListener("click", function () {
+    var n = dark() ? "light" : "dark"; root.setAttribute("data-theme", n); save("ekran_theme", n); sync();
+  });
+  sync(); chips(); render();
+})();
+</script>
+</body>
+</html>
