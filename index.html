@@ -114,6 +114,14 @@ a { color:inherit; text-decoration:none; }
 .err { min-height:16px; margin:6px 0 0; font-size:12px; color:var(--accent); }
 .crow { display:flex; align-items:center; gap:10px; padding:4px 0; border-top:1px solid var(--line); font-size:13px; }
 .crow span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wrap { zoom:var(--zoom,1); }
+.add select { width:100%; height:44px; border-radius:16px; border:1px solid var(--line); background:var(--chip); color:var(--ink); padding:0 14px; font:inherit; font-size:16px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; }
+.btn2 { height:40px; padding:0 16px; border-radius:999px; border:1px solid var(--line); background:var(--chip); font-size:13px; }
+.bk { display:grid; gap:8px; }
+.bk textarea { width:100%; min-height:90px; border-radius:16px; border:1px solid var(--line); background:var(--chip); color:var(--ink); padding:10px 14px; font:inherit; font-size:13px; }
+.msg { min-height:16px; margin:0; font-size:12px; color:var(--muted); }
+.pick { max-height:240px; overflow-y:auto; padding:8px 0 12px; }
 @media (hover:hover) { .card:hover { border-color:var(--accent); } }
 @media (min-width:640px) { .top-r span { display:inline; } .wrap { padding:0 24px 32px; } .p-head,.chips,.meta,.body { padding-left:28px; padding-right:28px; } }
 </style>
@@ -132,15 +140,31 @@ a { color:inherit; text-decoration:none; }
     <div class="set-h"><b>Ayarlar</b><button class="lnk" id="setClose" type="button">Kapat</button></div>
     <h5>Gösterilen bölümler</h5>
     <div class="checks" id="catChecks"></div>
+    <h5>Yazı boyutu</h5>
+    <div class="row" id="zoomBtns"></div>
+    <h5>Kendi kategorilerin</h5>
+    <div class="add">
+      <input id="uName" type="text" placeholder="Kategori adı (örn. Aile)" maxlength="24" autocomplete="off">
+      <button class="btn" id="uAdd" type="button">Kategori ekle</button>
+    </div>
+    <p class="err" id="uErr" role="alert"></p>
+    <div id="uList"></div>
     <h5>Kendi kanalını ekle</h5>
     <div class="add">
       <input id="cName" type="text" placeholder="Kanal adı" maxlength="30" autocomplete="off">
       <input id="cUrl" type="text" inputmode="url" placeholder="Adres (örn. https://site.com/canli)" autocapitalize="off" autocomplete="off">
+      <select id="cCat" aria-label="Kategori"></select>
       <button class="btn" id="cAdd" type="button">Ekle</button>
     </div>
     <p class="err" id="cErr" role="alert"></p>
     <h5>Eklediklerim</h5>
     <div id="cList"></div>
+    <h5>Yedekle ve geri yükle</h5>
+    <div class="bk">
+      <div class="row"><button class="btn2" id="bkMake" type="button">Yedek oluştur</button><button class="btn2" id="bkLoad" type="button">Geri yükle</button></div>
+      <textarea id="bkText" placeholder="Yedek metni burada görünür. Geri yüklemek için buraya yapıştır." aria-label="Yedek metni" spellcheck="false"></textarea>
+      <p class="msg" id="bkMsg" role="status">Geri yüklemek mevcut verilerinin yerine geçer.</p>
+    </div>
   </section>
 
   <section class="fav" aria-label="Favorilerim">
@@ -260,30 +284,68 @@ a { color:inherit; text-decoration:none; }
   function save(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
   function list(k) { var v = load(k, []); return Array.isArray(v) ? v : []; }
-  function strs(a) { return a.filter(function (x) { return typeof x === "string"; }); }
+  function strs(a) { return (Array.isArray(a) ? a : []).filter(function (x) { return typeof x === "string"; }); }
+  function okCustom(c) { return c && typeof c.id === "string" && typeof c.name === "string" && /^https?:\/\//i.test(c.url || ""); }
+  function okCat(c) { return c && typeof c.id === "string" && typeof c.name === "string" && c.name; }
+  var ZOOMS = [0.9, 1, 1.15, 1.3];
   var favs = strs(list("ekran_favs2"));
   var recents = strs(list("ekran_recent"));
   var hidden = strs(list("ekran_hidden"));
-  var custom = list("ekran_custom").filter(function (c) {
-    return c && typeof c.id === "string" && typeof c.name === "string" && /^https?:\/\//i.test(c.url || "");
-  });
+  var userCats = list("ekran_ucats").filter(okCat).map(function (c) { return { id: c.id, name: c.name, keys: strs(c.keys) }; });
+  var custom = list("ekran_custom").filter(okCustom);
+  var counts = load("ekran_counts", {});
+  if (!counts || typeof counts !== "object" || Array.isArray(counts)) counts = {};
+  var zoom = load("ekran_zoom", 1);
+  if (ZOOMS.indexOf(zoom) === -1) zoom = 1;
   var cat = "all", query = "";
 
   function $(id) { return document.getElementById(id); }
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; }
   function norm(s) { return s.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim(); }
 
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function allCats() {
+    return CATS.concat(userCats.map(function (u) { return [u.id, u.name, "Kendi kategorin"]; }));
+  }
   function all() {
+    var ids = userCats.map(function (u) { return u.id; });
     return D.concat(custom.map(function (c) {
-      return { key:"c:" + c.id, name:c.name, ab:c.name.slice(0, 4).toLocaleUpperCase("tr"), cat:"ozel", url:c.url, sub:"" };
+      return { key:"c:" + c.id, name:c.name, ab:c.name.slice(0, 4).toLocaleUpperCase("tr"), cat:(c.cat && ids.indexOf(c.cat) !== -1) ? c.cat : "ozel", url:c.url, sub:"" };
     }));
   }
   function byKey(k) { return all().filter(function (d) { return d.key === k; })[0]; }
   function isHidden(c) { return hidden.indexOf(c) !== -1; }
+  function isUser(id) { return id.indexOf("u:") === 0; }
+  function inCat(d, id) {
+    if (d.cat === id) return true;
+    var u = userCats.filter(function (x) { return x.id === id; })[0];
+    return !!u && u.keys.indexOf(d.key) !== -1;
+  }
+  var openCat = null;
+  function picker(u) {
+    var box = el("div", "checks pick");
+    all().forEach(function (d) {
+      var l = el("label"), i = el("input"); i.type = "checkbox";
+      i.checked = d.cat === u.id || u.keys.indexOf(d.key) !== -1;
+      i.addEventListener("change", function () {
+        u.keys = u.keys.filter(function (k) { return k !== d.key; });
+        if (i.checked) u.keys.push(d.key);
+        else if (d.cat === u.id) {
+          custom.forEach(function (c) { if ("c:" + c.id === d.key) c.cat = "ozel"; });
+          save("ekran_custom", custom);
+        }
+        save("ekran_ucats", userCats); chips(); render();
+      });
+      l.appendChild(i); l.appendChild(document.createTextNode(d.name)); box.appendChild(l);
+    });
+    return box;
+  }
+  function applyZoom() { document.documentElement.style.setProperty("--zoom", String(zoom)); }
 
   function noteOpen(key) {
     recents = [key].concat(recents.filter(function (k) { return k !== key; })).slice(0, 6);
-    save("ekran_recent", recents);
+    counts[key] = (counts[key] || 0) + 1;
+    save("ekran_recent", recents); save("ekran_counts", counts);
     setTimeout(render, 400);
   }
 
@@ -330,28 +392,43 @@ a { color:inherit; text-decoration:none; }
     return c;
   }
 
+  function extra(body, mark, title, items, clearFn) {
+    var s = el("section", "sec"), h = el("div", "sec-h");
+    h.appendChild(el("em", "", mark)); h.appendChild(el("h4", "", title));
+    var clr = el("button", "lnk", "Temizle"); clr.type = "button";
+    clr.addEventListener("click", clearFn);
+    h.appendChild(clr);
+    var g = el("div", "grid");
+    items.forEach(function (d) { g.appendChild(card(d)); });
+    s.appendChild(h); s.appendChild(g); body.appendChild(s);
+  }
+
   function render() {
-    var q = norm(query), body = $("body"), shown = 0, n = 0, pool = all();
+    var q = norm(query), body = $("body"), shown = 0, n = 0, pool = all(), hinted = false;
     body.textContent = "";
 
     if (!q && cat === "all") {
       var rl = recents.map(byKey).filter(function (d) { return d && !isHidden(d.cat); });
-      if (rl.length) {
-        var rs = el("section", "sec"), rh = el("div", "sec-h");
-        rh.appendChild(el("em", "", "↺")); rh.appendChild(el("h4", "", "Son açılanlar"));
-        var clr = el("button", "lnk", "Temizle"); clr.type = "button";
-        clr.addEventListener("click", function () { recents = []; save("ekran_recent", recents); render(); });
-        rh.appendChild(clr);
-        var rg = el("div", "grid");
-        rl.forEach(function (d) { rg.appendChild(card(d)); });
-        rs.appendChild(rh); rs.appendChild(rg); body.appendChild(rs);
-      }
+      if (rl.length) extra(body, "↺", "Son açılanlar", rl, function () { recents = []; save("ekran_recent", recents); render(); });
+      var top = Object.keys(counts).filter(function (k) { return counts[k] >= 2; })
+        .sort(function (x, y) { return counts[y] - counts[x]; })
+        .map(function (k) {
+          var d = byKey(k);
+          return d && !isHidden(d.cat) ? Object.assign({}, d, { sub: counts[k] + " kez açıldı" }) : null;
+        }).filter(Boolean).slice(0, 5);
+      if (top.length) extra(body, "★", "En çok açılanlar", top, function () { counts = {}; save("ekran_counts", counts); render(); });
     }
 
-    CATS.forEach(function (c) {
+    allCats().forEach(function (c) {
       if (isHidden(c[0]) || (cat !== "all" && cat !== c[0])) return;
-      var items = pool.filter(function (d) { return d.cat === c[0] && (!q || norm(d.name + " " + d.sub).indexOf(q) !== -1); });
-      if (!items.length) return;
+      var items = pool.filter(function (d) { return inCat(d, c[0]) && (!q || norm(d.name + " " + d.sub).indexOf(q) !== -1); });
+      if (!items.length) {
+        if (isUser(c[0]) && cat === c[0] && !q) {
+          hinted = true;
+          body.appendChild(el("div", "empty", "“" + c[1] + "” kategorisinde henüz kanal yok. ⚙️ Ayarlar’daki Kendi kategorilerin bölümünden Kanallar’a basıp ekleyebilirsin."));
+        }
+        return;
+      }
       shown += items.length; n++;
       var s = el("section", "sec"), h = el("div", "sec-h");
       h.appendChild(el("em", "", (n < 10 ? "0" : "") + n));
@@ -360,7 +437,7 @@ a { color:inherit; text-decoration:none; }
       items.forEach(function (d) { g.appendChild(card(d)); });
       s.appendChild(h); s.appendChild(g); body.appendChild(s);
     });
-    if (!shown) body.appendChild(el("div", "empty", q
+    if (!shown && !hinted) body.appendChild(el("div", "empty", q
       ? "Sonuç bulunamadı. Başka bir ad dene ya da aramayı temizle."
       : "Gösterilecek bölüm yok. ⚙️ Ayarlar’dan bölümleri aç ya da kendi kanalını ekle."));
     $("cnt").textContent = shown + " bağlantı";
@@ -375,13 +452,14 @@ a { color:inherit; text-decoration:none; }
 
   function chips() {
     var box = $("chips"); box.textContent = "";
-    if (cat !== "all" && (isHidden(cat) || (cat === "ozel" && !custom.length))) cat = "all";
-    var list = [["all", "Tümü"]];
-    CATS.forEach(function (c) {
-      if (isHidden(c[0]) || (c[0] === "ozel" && !custom.length)) return;
-      list.push([c[0], c[1]]);
+    var pool = all();
+    if (cat !== "all" && (isHidden(cat) || (!isUser(cat) && !pool.some(function (d) { return d.cat === cat; })))) cat = "all";
+    var lst = [["all", "Tümü"]];
+    allCats().forEach(function (c) {
+      if (isHidden(c[0]) || (!isUser(c[0]) && !pool.some(function (d) { return d.cat === c[0]; }))) return;
+      lst.push([c[0], c[1]]);
     });
-    list.forEach(function (c) {
+    lst.forEach(function (c) {
       var b = el("button", "chip", c[1]); b.type = "button";
       b.setAttribute("aria-pressed", cat === c[0]);
       b.addEventListener("click", function () { cat = c[0]; chips(); render(); });
@@ -389,9 +467,11 @@ a { color:inherit; text-decoration:none; }
     });
   }
 
+  function refresh() { drawSettings(); chips(); render(); }
+
   function drawSettings() {
     var cc = $("catChecks"); cc.textContent = "";
-    CATS.forEach(function (c) {
+    allCats().forEach(function (c) {
       if (c[0] === "ozel") return;
       var l = el("label"), i = el("input"); i.type = "checkbox"; i.checked = !isHidden(c[0]);
       i.addEventListener("change", function () {
@@ -401,6 +481,44 @@ a { color:inherit; text-decoration:none; }
       });
       l.appendChild(i); l.appendChild(document.createTextNode(c[1])); cc.appendChild(l);
     });
+
+    var zb = $("zoomBtns"); zb.textContent = "";
+    [["Küçük", 0.9], ["Normal", 1], ["Büyük", 1.15], ["Çok büyük", 1.3]].forEach(function (z) {
+      var b = el("button", "chip", z[0]); b.type = "button";
+      b.setAttribute("aria-pressed", zoom === z[1]);
+      b.addEventListener("click", function () { zoom = z[1]; save("ekran_zoom", zoom); applyZoom(); drawSettings(); });
+      zb.appendChild(b);
+    });
+
+    var ul = $("uList"); ul.textContent = "";
+    if (!userCats.length) ul.appendChild(el("p", "fav-hint", "Henüz kategori eklemedin."));
+    userCats.forEach(function (u) {
+      var r = el("div", "crow"); r.appendChild(el("span", "", u.name));
+      var b = el("button", "lnk", "Sil"); b.type = "button";
+      b.setAttribute("aria-label", u.name + " kategorisini sil");
+      var pk = el("button", "lnk", openCat === u.id ? "Kapat" : "Kanallar"); pk.type = "button";
+      pk.setAttribute("aria-label", u.name + " kategorisine kanal ekle ya da çıkar");
+      pk.addEventListener("click", function () { openCat = openCat === u.id ? null : u.id; drawSettings(); });
+      r.appendChild(pk);
+      b.addEventListener("click", function () {
+        userCats = userCats.filter(function (x) { return x.id !== u.id; });
+        custom.forEach(function (c) { if (c.cat === u.id) c.cat = "ozel"; });
+        hidden = hidden.filter(function (h) { return h !== u.id; });
+        if (cat === u.id) cat = "all";
+        if (openCat === u.id) openCat = null;
+        save("ekran_ucats", userCats); save("ekran_custom", custom); save("ekran_hidden", hidden);
+        refresh();
+      });
+      r.appendChild(b); ul.appendChild(r);
+      if (openCat === u.id) ul.appendChild(picker(u));
+    });
+
+    var sel = $("cCat"), cur = sel.value; sel.textContent = "";
+    [["ozel", "Benim kanallarım"]].concat(userCats.map(function (u) { return [u.id, u.name]; })).forEach(function (o) {
+      var op = el("option", "", o[1]); op.value = o[0]; sel.appendChild(op);
+    });
+    if (cur && userCats.concat([{ id: "ozel" }]).some(function (u) { return u.id === cur; })) sel.value = cur;
+
     var cl = $("cList"); cl.textContent = "";
     if (!custom.length) cl.appendChild(el("p", "fav-hint", "Henüz kanal eklemedin."));
     custom.forEach(function (c) {
@@ -409,11 +527,22 @@ a { color:inherit; text-decoration:none; }
       b.setAttribute("aria-label", c.name + " kanalını sil");
       b.addEventListener("click", function () {
         custom = custom.filter(function (x) { return x.id !== c.id; });
-        save("ekran_custom", custom); drawSettings(); chips(); render();
+        save("ekran_custom", custom); refresh();
       });
       r.appendChild(b); cl.appendChild(r);
     });
   }
+
+  $("uAdd").addEventListener("click", function () {
+    var nm = $("uName").value.trim(), err = $("uErr");
+    if (!nm) { err.textContent = "Kategori adını yaz."; return; }
+    if (userCats.length >= 10) { err.textContent = "En fazla 10 kategori ekleyebilirsin."; return; }
+    if (allCats().some(function (c) { return norm(c[1]) === norm(nm); })) { err.textContent = "Bu adda bir bölüm zaten var."; return; }
+    userCats.push({ id: "u:" + newId(), name: nm.slice(0, 24), keys: [] });
+    save("ekran_ucats", userCats);
+    $("uName").value = ""; err.textContent = "";
+    refresh();
+  });
 
   $("cAdd").addEventListener("click", function () {
     var name = $("cName").value.trim(), raw = $("cUrl").value.trim(), err = $("cErr"), u;
@@ -428,10 +557,46 @@ a { color:inherit; text-decoration:none; }
     try { u = new URL(raw); } catch (e) { err.textContent = "Adres geçerli görünmüyor."; return; }
     if (u.hostname.indexOf(".") === -1) { err.textContent = "Adres geçerli görünmüyor."; return; }
     if (custom.length >= 30) { err.textContent = "En fazla 30 kanal ekleyebilirsin."; return; }
-    custom.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name.slice(0, 30), url: u.href });
+    custom.push({ id: newId(), name: name.slice(0, 30), url: u.href, cat: $("cCat").value });
     save("ekran_custom", custom);
     $("cName").value = ""; $("cUrl").value = ""; err.textContent = "";
-    drawSettings(); chips(); render();
+    refresh();
+  });
+
+  // Yedekle ve geri yükle
+  $("bkMake").addEventListener("click", function () {
+    var data = { v: 1, favs: favs, recents: recents, hidden: hidden, custom: custom, cats: userCats, counts: counts, zoom: zoom, theme: load("ekran_theme", null) };
+    var t = "EKRAN1:" + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+    var ta = $("bkText"), m = $("bkMsg");
+    ta.value = t; ta.select();
+    m.textContent = "Yedek hazır. Metni kopyalayıp güvenli bir yere yapıştır.";
+    try {
+      navigator.clipboard.writeText(t).then(function () {
+        m.textContent = "Yedek kopyalandı. Bir nota ya da mesaja yapıştırıp sakla.";
+      }, function () {});
+    } catch (e) {}
+  });
+
+  $("bkLoad").addEventListener("click", function () {
+    var m = $("bkMsg"), raw = $("bkText").value.trim(), d;
+    try {
+      if (raw.indexOf("EKRAN1:") !== 0) throw new Error("x");
+      d = JSON.parse(decodeURIComponent(escape(atob(raw.slice(7)))));
+      if (!d || typeof d !== "object") throw new Error("x");
+    } catch (e) { m.textContent = "Yedek metni geçerli görünmüyor. Tamamını yapıştırdığından emin ol."; return; }
+    favs = strs(d.favs); recents = strs(d.recents).slice(0, 6); hidden = strs(d.hidden);
+    userCats = (Array.isArray(d.cats) ? d.cats : []).filter(okCat).slice(0, 10)
+      .map(function (c) { return { id: c.id, name: String(c.name).slice(0, 24), keys: strs(c.keys) }; });
+    custom = (Array.isArray(d.custom) ? d.custom : []).filter(okCustom).slice(0, 30)
+      .map(function (c) { return { id: c.id, name: c.name.slice(0, 30), url: c.url, cat: typeof c.cat === "string" ? c.cat : "ozel" }; });
+    counts = {};
+    if (d.counts && typeof d.counts === "object") Object.keys(d.counts).forEach(function (k) { if (typeof d.counts[k] === "number") counts[k] = d.counts[k]; });
+    zoom = ZOOMS.indexOf(d.zoom) !== -1 ? d.zoom : 1;
+    save("ekran_favs2", favs); save("ekran_recent", recents); save("ekran_hidden", hidden);
+    save("ekran_ucats", userCats); save("ekran_custom", custom); save("ekran_counts", counts); save("ekran_zoom", zoom);
+    if (d.theme === "light" || d.theme === "dark") { save("ekran_theme", d.theme); root.setAttribute("data-theme", d.theme); sync(); }
+    applyZoom(); cat = "all"; refresh();
+    m.textContent = "Geri yüklendi.";
   });
 
   function setPanel(open) {
@@ -441,6 +606,7 @@ a { color:inherit; text-decoration:none; }
   }
   $("setBtn").addEventListener("click", function () { setPanel($("setPanel").hidden); });
   $("setClose").addEventListener("click", function () { setPanel(false); });
+  applyZoom();
 
   $("q").addEventListener("input", function (e) { query = e.target.value; render(); });
 
