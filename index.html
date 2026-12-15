@@ -36,6 +36,7 @@ a { color:inherit; text-decoration:none; }
 .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.14em; font-size:15px; }
 .logo { width:34px; height:30px; border-radius:11px; background:var(--ink); display:grid; place-items:center; }
 .logo svg { width:18px; height:18px; }
+.logo { color:var(--panel); }
 .brand i { color:var(--accent); font-style:normal; }
 .top-r { display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted); }
 .top-r span { display:none; }
@@ -122,6 +123,10 @@ a { color:inherit; text-decoration:none; }
 .bk textarea { width:100%; min-height:90px; border-radius:16px; border:1px solid var(--line); background:var(--chip); color:var(--ink); padding:10px 14px; font:inherit; font-size:13px; }
 .msg { min-height:16px; margin:0; font-size:12px; color:var(--muted); }
 .pick { max-height:240px; overflow-y:auto; padding:8px 0 12px; }
+.toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translate(-50%,20px); background:var(--ink); color:var(--panel); padding:10px 16px; border-radius:999px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:200; max-width:90%; text-align:center; }
+.toast.show { opacity:1; transform:translate(-50%,0); }
+.kid .fav, .kid .search, .kid #chips, .kid .meta, .kid #setBtn, .kid #setPanel, .kid .hb { display:none !important; }
+.card > a { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 @media (hover:hover) { .card:hover { border-color:var(--accent); } }
 @media (min-width:640px) { .top-r span { display:inline; } .wrap { padding:0 24px 32px; } .p-head,.chips,.meta,.body { padding-left:28px; padding-right:28px; } }
 </style>
@@ -130,16 +135,31 @@ a { color:inherit; text-decoration:none; }
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fffdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
       <div>EKRAN<i>.</i></div>
     </div>
-    <div class="top-r"><span>Resmî kaynaklara giden rehber</span><button class="round" id="setBtn" type="button" aria-label="Ayarlar" aria-expanded="false">⚙️</button><button class="round" id="themeBtn" type="button" aria-label="Temayı değiştir">🌙</button></div>
+    <div class="top-r"><span>Resmî kaynaklara giden rehber</span><button class="round" id="lockBtn" type="button" aria-label="Çocuk modundan çık" hidden>🔒</button><button class="round" id="setBtn" type="button" aria-label="Ayarlar" aria-expanded="false">⚙️</button><button class="round" id="themeBtn" type="button" aria-label="Temayı değiştir">🌙</button></div>
   </header>
+
+  <section class="set" id="pinBox" hidden aria-label="Çocuk modundan çık">
+    <div class="set-h"><b>Çocuk modundan çık</b></div>
+    <div class="add" style="margin-top:10px">
+      <input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="PIN" autocomplete="off">
+      <button class="btn" id="pinOk" type="button">Aç</button>
+    </div>
+    <p class="err" id="pinErr" role="alert"></p>
+  </section>
 
   <section class="set" id="setPanel" hidden aria-label="Ayarlar">
     <div class="set-h"><b>Ayarlar</b><button class="lnk" id="setClose" type="button">Kapat</button></div>
     <h5>Gösterilen bölümler</h5>
     <div class="checks" id="catChecks"></div>
+    <h5>Çocuk modu</h5>
+    <div class="add">
+      <input id="kidPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="PIN (4-6 rakam)" autocomplete="off">
+      <div class="row"><button class="btn2" id="kidSet" type="button">PIN’i kaydet</button><button class="btn2" id="kidOn" type="button">Çocuk modunu aç</button></div>
+    </div>
+    <p class="msg" id="kidMsg" role="status">Mod açıkken sadece Çocuk kanalları görünür. Çıkmak için PIN gerekir.</p>
     <h5>Yazı boyutu</h5>
     <div class="row" id="zoomBtns"></div>
     <h5>Kendi kategorilerin</h5>
@@ -210,7 +230,7 @@ a { color:inherit; text-decoration:none; }
       <div class="search"><input id="q" type="search" placeholder="Kanal ya da kaynak ara" aria-label="Kanal ya da kaynak ara" autocomplete="off"></div>
     </div>
     <div class="chips" id="chips"></div>
-    <div class="meta"><span><b id="cnt">41 bağlantı</b> · Resmî yayın ve spor kaynakları</span><span>Her kart dış bağlantıdır</span></div>
+    <div class="meta"><span><b id="cnt">41 bağlantı</b> · Resmî yayın ve spor kaynakları</span><span>Basılı tut: paylaş</span></div>
     <div class="body" id="body"></div>
   </section>
 
@@ -218,6 +238,7 @@ a { color:inherit; text-decoration:none; }
   <div class="foot"><span>Güncel yayın, skor ve program bilgisi için kaynak sitenin kendisini kontrol et.</span><b>EKRAN · TÜRKİYE TV REHBERİ</b></div>
 </div>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function () {
   'use strict';
@@ -274,7 +295,7 @@ a { color:inherit; text-decoration:none; }
     ["Kral Pop TV","KRAL","muzik","https://www.kralmuzik.com.tr/tv/kral-pop-tv"],
     ["Dream Türk","D","muzik","https://www.dreamturk.com.tr/canli-yayin"],
     ["Maçkolik","MK","skor","https://www.mackolik.com","Canlı sonuçlar"],
-    ["Türkiye Futbol Federasyonu","TFF","skor","https://www.tff.org","Haftanın programı"],
+    ["Türkiye Futbol Federasyonu","TFF","skor","https://www.tff.org/default.aspx?pageID=198","Süper Lig fikstür ve puanlar"],
     ["SofaScore","S","skor","https://www.sofascore.com/tr","Türkiye futbol skorları"]
   ].map(function (r) { return { name:r[0], ab:r[1], cat:r[2], url:r[3], sub:r[4] || "", key:r[0] }; });
 
@@ -297,6 +318,13 @@ a { color:inherit; text-decoration:none; }
   if (!counts || typeof counts !== "object" || Array.isArray(counts)) counts = {};
   var zoom = load("ekran_zoom", 1);
   if (ZOOMS.indexOf(zoom) === -1) zoom = 1;
+  function hash(t) { var x = 5381, i; t = "ekran" + t; for (i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0; return String(x); }
+  var pin = load("ekran_pin", "");
+  if (typeof pin !== "string") pin = "";
+  var kid = !!load("ekran_kid", false) && !!pin;
+  var show = load("ekran_show", {});
+  if (!show || typeof show !== "object" || Array.isArray(show)) show = {};
+  function on(k) { return show[k] !== false; }
   var cat = "all", query = "";
 
   function $(id) { return document.getElementById(id); }
@@ -343,9 +371,11 @@ a { color:inherit; text-decoration:none; }
   function applyZoom() { document.documentElement.style.setProperty("--zoom", String(zoom)); }
 
   function noteOpen(key) {
-    recents = [key].concat(recents.filter(function (k) { return k !== key; })).slice(0, 6);
-    counts[key] = (counts[key] || 0) + 1;
-    save("ekran_recent", recents); save("ekran_counts", counts);
+    if (on("recent")) {
+      recents = [key].concat(recents.filter(function (k) { return k !== key; })).slice(0, 6);
+      save("ekran_recent", recents);
+    }
+    if (on("top")) { counts[key] = (counts[key] || 0) + 1; save("ekran_counts", counts); }
     setTimeout(render, 400);
   }
 
@@ -362,12 +392,39 @@ a { color:inherit; text-decoration:none; }
     save("ekran_favs2", favs); render();
   }
 
+  var toastT = null;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+  function copyLink(ch) {
+    try {
+      navigator.clipboard.writeText(ch.url).then(function () { toast("Bağlantı kopyalandı"); }, function () { toast("Kopyalanamadı"); });
+    } catch (e) { toast("Kopyalanamadı"); }
+  }
+  function shareCh(ch) {
+    if (navigator.share) {
+      navigator.share({ title: ch.name, text: ch.name + " canlı yayın", url: ch.url })
+        .catch(function (e) { if (!e || e.name !== "AbortError") copyLink(ch); });
+    } else copyLink(ch);
+  }
+
   function card(ch, inFav, pos, total) {
     var on = favs.indexOf(ch.key) !== -1;
     var c = el("div", "card" + (inFav ? " fv" : ""));
     var a = el("a"); a.href = ch.url; a.target = "_blank"; a.rel = "noopener noreferrer";
     a.setAttribute("aria-label", ch.name + " sitesini aç");
-    a.addEventListener("click", function () { noteOpen(ch.key); });
+    var lp = null, fired = false;
+    function begin() { if (kid) return; fired = false; lp = setTimeout(function () { fired = true; shareCh(ch); }, 600); }
+    function end() { clearTimeout(lp); }
+    a.addEventListener("touchstart", begin, { passive: true });
+    a.addEventListener("touchend", end); a.addEventListener("touchmove", end); a.addEventListener("touchcancel", end);
+    a.addEventListener("mousedown", begin); a.addEventListener("mouseup", end); a.addEventListener("mouseleave", end);
+    a.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    a.addEventListener("click", function (e) {
+      if (fired) { e.preventDefault(); fired = false; return; }
+      noteOpen(ch.key);
+    });
     a.appendChild(el("span", "badge", ch.ab));
     var nm = el("span", "nm"); nm.appendChild(el("b", "", ch.name));
     if (ch.sub) nm.appendChild(el("small", "", ch.sub));
@@ -404,23 +461,23 @@ a { color:inherit; text-decoration:none; }
   }
 
   function render() {
-    var q = norm(query), body = $("body"), shown = 0, n = 0, pool = all(), hinted = false;
+    var q = kid ? "" : norm(query), body = $("body"), shown = 0, n = 0, pool = all(), hinted = false;
     body.textContent = "";
 
-    if (!q && cat === "all") {
+    if (!kid && !q && cat === "all") {
       var rl = recents.map(byKey).filter(function (d) { return d && !isHidden(d.cat); });
-      if (rl.length) extra(body, "↺", "Son açılanlar", rl, function () { recents = []; save("ekran_recent", recents); render(); });
+      if (on("recent") && rl.length) extra(body, "↺", "Son açılanlar", rl, function () { recents = []; save("ekran_recent", recents); render(); });
       var top = Object.keys(counts).filter(function (k) { return counts[k] >= 2; })
         .sort(function (x, y) { return counts[y] - counts[x]; })
         .map(function (k) {
           var d = byKey(k);
           return d && !isHidden(d.cat) ? Object.assign({}, d, { sub: counts[k] + " kez açıldı" }) : null;
         }).filter(Boolean).slice(0, 5);
-      if (top.length) extra(body, "★", "En çok açılanlar", top, function () { counts = {}; save("ekran_counts", counts); render(); });
+      if (on("top") && top.length) extra(body, "★", "En çok açılanlar", top, function () { counts = {}; save("ekran_counts", counts); render(); });
     }
 
     allCats().forEach(function (c) {
-      if (isHidden(c[0]) || (cat !== "all" && cat !== c[0])) return;
+      if (kid) { if (c[0] !== "cocuk") return; } else if (isHidden(c[0]) || (cat !== "all" && cat !== c[0])) return;
       var items = pool.filter(function (d) { return inCat(d, c[0]) && (!q || norm(d.name + " " + d.sub).indexOf(q) !== -1); });
       if (!items.length) {
         if (isUser(c[0]) && cat === c[0] && !q) {
@@ -480,6 +537,12 @@ a { color:inherit; text-decoration:none; }
         save("ekran_hidden", hidden); chips(); render();
       });
       l.appendChild(i); l.appendChild(document.createTextNode(c[1])); cc.appendChild(l);
+    });
+
+    [["recent", "Son açılanlar"], ["top", "En çok açılanlar"]].forEach(function (o) {
+      var l = el("label"), i = el("input"); i.type = "checkbox"; i.checked = on(o[0]);
+      i.addEventListener("change", function () { show[o[0]] = i.checked; save("ekran_show", show); render(); });
+      l.appendChild(i); l.appendChild(document.createTextNode(o[1])); cc.appendChild(l);
     });
 
     var zb = $("zoomBtns"); zb.textContent = "";
@@ -565,7 +628,7 @@ a { color:inherit; text-decoration:none; }
 
   // Yedekle ve geri yükle
   $("bkMake").addEventListener("click", function () {
-    var data = { v: 1, favs: favs, recents: recents, hidden: hidden, custom: custom, cats: userCats, counts: counts, zoom: zoom, theme: load("ekran_theme", null) };
+    var data = { v: 1, favs: favs, recents: recents, hidden: hidden, custom: custom, cats: userCats, counts: counts, zoom: zoom, show: show, theme: load("ekran_theme", null) };
     var t = "EKRAN1:" + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
     var ta = $("bkText"), m = $("bkMsg");
     ta.value = t; ta.select();
@@ -592,6 +655,9 @@ a { color:inherit; text-decoration:none; }
     counts = {};
     if (d.counts && typeof d.counts === "object") Object.keys(d.counts).forEach(function (k) { if (typeof d.counts[k] === "number") counts[k] = d.counts[k]; });
     zoom = ZOOMS.indexOf(d.zoom) !== -1 ? d.zoom : 1;
+    show = {};
+    if (d.show && typeof d.show === "object") ["recent", "top"].forEach(function (k) { if (d.show[k] === false) show[k] = false; });
+    save("ekran_show", show);
     save("ekran_favs2", favs); save("ekran_recent", recents); save("ekran_hidden", hidden);
     save("ekran_ucats", userCats); save("ekran_custom", custom); save("ekran_counts", counts); save("ekran_zoom", zoom);
     if (d.theme === "light" || d.theme === "dark") { save("ekran_theme", d.theme); root.setAttribute("data-theme", d.theme); sync(); }
@@ -607,6 +673,31 @@ a { color:inherit; text-decoration:none; }
   $("setBtn").addEventListener("click", function () { setPanel($("setPanel").hidden); });
   $("setClose").addEventListener("click", function () { setPanel(false); });
   applyZoom();
+
+  function applyKid() {
+    document.documentElement.classList.toggle("kid", kid);
+    $("lockBtn").hidden = !kid;
+    if (kid) { $("setPanel").hidden = true; $("pinBox").hidden = true; cat = "all"; }
+  }
+  $("kidSet").addEventListener("click", function () {
+    var v = $("kidPin").value.trim(), m = $("kidMsg");
+    if (!/^\d{4,6}$/.test(v)) { m.textContent = "PIN 4-6 rakamdan oluşmalı."; return; }
+    pin = hash(v); save("ekran_pin", pin); $("kidPin").value = ""; m.textContent = "PIN kaydedildi.";
+  });
+  $("kidOn").addEventListener("click", function () {
+    if (!pin) { $("kidMsg").textContent = "Önce bir PIN kaydet."; return; }
+    kid = true; save("ekran_kid", true); applyKid(); chips(); render(); window.scrollTo(0, 0);
+  });
+  $("lockBtn").addEventListener("click", function () {
+    var b = $("pinBox"); b.hidden = !b.hidden;
+    if (!b.hidden) { $("pinIn").value = ""; $("pinErr").textContent = ""; $("pinIn").focus(); }
+  });
+  $("pinOk").addEventListener("click", function () {
+    if (hash($("pinIn").value.trim()) === pin) {
+      kid = false; save("ekran_kid", false); $("pinBox").hidden = true; applyKid(); chips(); render();
+    } else $("pinErr").textContent = "PIN yanlış.";
+  });
+  applyKid();
 
   $("q").addEventListener("input", function (e) { query = e.target.value; render(); });
 
