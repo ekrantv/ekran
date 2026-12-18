@@ -284,7 +284,7 @@ a { color:inherit; text-decoration:none; }
     ["Habertürk TV","HT","haber","https://www.haberturk.com/tv/canli-yayin"],
     ["Halk TV","HALK","haber","https://halktv.com.tr/canli-yayin"],
     ["A Haber","A","haber","https://www.ahaber.com.tr/canli-yayin"],
-    ["TGRT Haber","TGRT","haber","https://www.tgrthaber.com.tr/canli-yayin"],
+    ["TGRT Haber","TGRT","haber","https://www.tgrthaber.com/canli"],
     ["Sözcü TV","SÖZ","haber","https://www.sozcu.com.tr/canli-yayin"],
     ["Bloomberg HT","BHT","haber","https://www.bloomberght.com/tv"],
     ["24 TV","24","haber","https://www.tv24.com.tr/canli-yayin"],
@@ -437,6 +437,11 @@ a { color:inherit; text-decoration:none; }
     a.addEventListener("click", function (e) {
       if (fired) { e.preventDefault(); fired = false; return; }
       noteOpen(ch.key);
+      var B = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
+      if (B && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+        e.preventDefault();
+        try { B.open({ url: ch.url }); } catch (err) { window.open(ch.url, "_blank"); }
+      }
     });
     a.appendChild(el("span", "badge", ch.ab));
     var nm = el("span", "nm"); nm.appendChild(el("b", "", ch.name));
