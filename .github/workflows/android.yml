@@ -4,24 +4,46 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
       - name: Capacitor projesini olustur
         run: |
-          mkdir www
+          mkdir www assets
           cp index.html www/index.html
+          cp icon-only.png icon-foreground.png assets/ || true
           npm init -y
           npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/browser@8
           npx cap init EKRAN com.ekrantv.ekran --web-dir www
           npx cap add android
-          npx cap sync android
+          sed -i -E "s/versionCode[ =]+[0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
+      - name: Ikonlari olustur
+        continue-on-error: true
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#1f3a34' --iconBackgroundColorDark '#1f3a34'
+      - name: Acilis ekrani rengi
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import re
+          p="android/app/src/main/res/values/styles.xml"
+          s=open(p).read()
+          m=re.search(r'<style name="AppTheme.NoActionBarLaunch"[^>]*>',s)
+          if m and "Theme.SplashScreen" in s:
+              s=s[:m.end()]+'\n        <item name="windowSplashScreenBackground">#f4f1ea</item>'+s[m.end():]
+              open(p,"w").write(s); print("ok")
+          else:
+              print("stil bulunamadi, atlandi")
+          PY
+      - name: Esitle
+        run: npx cap sync android
       - name: SDK lisanslarini kabul et
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
       - name: Debug APK derle
@@ -29,7 +51,23 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: ekran-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Imzali AAB derle
+        if: env.HAS_KEY == 'true'
+        working-directory: android
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          ./gradlew bundleRelease
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ekran-upload.jks"
+          jarsigner -keystore "$RUNNER_TEMP/ekran-upload.jks" -storepass "$KS_PASS" -sigalg SHA256withRSA -digestalg SHA-256 app/build/outputs/bundle/release/app-release.aab "$KS_ALIAS"
+      - uses: actions/upload-artifact@v5
+        if: env.HAS_KEY == 'true'
+        with:
+          name: ekran-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
