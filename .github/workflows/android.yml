@@ -28,6 +28,14 @@ jobs:
       - name: Ikonlari olustur
         continue-on-error: true
         run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#1f3a34' --iconBackgroundColorDark '#1f3a34'
+      - name: Ikon arka planini duzelt
+        run: |
+          d=android/app/src/main/res
+          mkdir -p $d/values $d/mipmap-anydpi-v26
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#1f3a34</color>\n</resources>\n' > $d/values/ic_launcher_background.xml
+          for n in ic_launcher ic_launcher_round; do
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n' > $d/mipmap-anydpi-v26/$n.xml
+          done
       - name: Acilis ekrani rengi
         continue-on-error: true
         run: |
