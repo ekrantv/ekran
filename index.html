@@ -136,11 +136,19 @@ a { color:inherit; text-decoration:none; }
 .acc > summary::after { content:""; width:8px; height:8px; margin:0 6px 4px 8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg); transition:transform .2s; }
 .acc[open] > summary::after { transform:rotate(-135deg); margin-bottom:-2px; }
 .acc > :last-child { margin-bottom:12px; }
+#splash { position:fixed; inset:0; z-index:9999; background:#f4f1ea; display:flex; align-items:center; justify-content:center; animation:spOut .5s ease 1.3s forwards; }
+@media (prefers-color-scheme: dark) { #splash { background:#121715; } }
+#splash .sp-tile { width:clamp(150px,38vw,220px); aspect-ratio:1; border-radius:26%; background:#1f3a34; display:grid; place-items:center; box-shadow:0 14px 40px rgba(31,58,52,.25); animation:spIn .5s ease both; }
+@keyframes spIn { from { opacity:0; transform:scale(.9); } to { opacity:1; transform:scale(1); } }
+#splash svg { width:68%; height:68%; }
+
+@keyframes spOut { to { opacity:0; visibility:hidden; } }
 @media (hover:hover) { .card:hover { border-color:var(--accent); } }
 @media (min-width:640px) { .top-r span { display:inline; } .wrap { padding:0 24px 32px; } .p-head,.chips,.meta,.body { padding-left:28px; padding-right:28px; } }
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-tile"><svg viewBox="200 210 624 620" fill="none" stroke="#f4efe3" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"><rect x="232" y="372" width="560" height="340" rx="70"/><path d="M512 372L392 236M512 372L632 236M512 712V785M400 790H624"/><circle cx="432" cy="542" r="34" fill="#c0583f" stroke="none"/><circle cx="592" cy="542" r="34" fill="#c0583f" stroke="none"/></svg></div></div>
 <div class="wrap">
   <header class="top">
     <div class="brand">
