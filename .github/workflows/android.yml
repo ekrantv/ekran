@@ -50,6 +50,14 @@ jobs:
           else:
               print("stil bulunamadi, atlandi")
           PY
+      - name: WebView arka plani
+        run: |
+          if [ -f capacitor.config.json ]; then
+            node -e "const fs=require('fs');const f='capacitor.config.json';const c=JSON.parse(fs.readFileSync(f,'utf8'));c.backgroundColor='#f4f1ea';c.android=Object.assign({},c.android,{backgroundColor:'#f4f1ea'});fs.writeFileSync(f,JSON.stringify(c,null,2));"
+            cat capacitor.config.json
+          else
+            echo "capacitor.config.json bulunamadi, atlandi"
+          fi
       - name: Esitle
         run: npx cap sync android
       - name: SDK lisanslarini kabul et
