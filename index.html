@@ -117,7 +117,8 @@ a { color:inherit; text-decoration:none; }
 .acc .fav-hint { margin:8px 0 0; }
 .crow { display:flex; align-items:center; gap:10px; padding:4px 0; border-top:1px solid var(--line); font-size:13px; }
 .crow span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.wrap { zoom:var(--zoom,1); }
+.wrap { zoom:var(--zoom,1); animation:appIn .5s ease both; }
+@keyframes appIn { from { opacity:0; } to { opacity:1; } }
 .add select { width:100%; height:44px; border-radius:16px; border:1px solid var(--line); background:var(--chip); color:var(--ink); padding:0 14px; font:inherit; font-size:16px; }
 .row { display:flex; flex-wrap:wrap; gap:8px; }
 .btn2 { height:40px; padding:0 16px; border-radius:999px; border:1px solid var(--line); background:var(--chip); font-size:13px; }
@@ -143,12 +144,17 @@ a { color:inherit; text-decoration:none; }
 #splash svg { width:68%; height:68%; }
 
 @keyframes spOut { to { opacity:0; visibility:hidden; } }
+.native #splash { display:none; }
+.native .wrap { animation:appIn .45s ease both; }
+@keyframes appIn { from { opacity:0; } to { opacity:1; } }
 @media (hover:hover) { .card:hover { border-color:var(--accent); } }
 @media (min-width:640px) { .top-r span { display:inline; } .wrap { padding:0 24px 32px; } .p-head,.chips,.meta,.body { padding-left:28px; padding-right:28px; } }
 </style>
+<script>if (/; wv\)/.test(navigator.userAgent) || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) document.documentElement.classList.add("native");</script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="sp-tile"><svg viewBox="200 210 624 620" fill="none" stroke="#f4efe3" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"><rect x="232" y="372" width="560" height="340" rx="70"/><path d="M512 372L392 236M512 372L632 236M512 712V785M400 790H624"/><circle cx="432" cy="542" r="34" fill="#c0583f" stroke="none"/><circle cx="592" cy="542" r="34" fill="#c0583f" stroke="none"/></svg></div></div>
+<script>if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) { var sp = document.getElementById("splash"); if (sp) sp.remove(); }</script>
 <div class="wrap">
   <header class="top">
     <div class="brand">
