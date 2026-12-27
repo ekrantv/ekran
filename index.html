@@ -147,10 +147,30 @@ a { color:inherit; text-decoration:none; }
 .native #splash { display:none; }
 .native .wrap { animation:appIn .45s ease both; }
 @keyframes appIn { from { opacity:0; } to { opacity:1; } }
+.nm b span { display:inline-block; }
+.nm b.mq { text-overflow:clip; }
+.nm b.mq span { animation:mq 7s ease-in-out infinite; }
+@keyframes mq { 0%,18% { transform:translateX(0); } 52%,72% { transform:translateX(calc(-1 * var(--d))); } 100% { transform:translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .nm b.mq span { animation:none; } .nm b.mq { text-overflow:ellipsis; } }
+.kid #viewBtn { display:none !important; }
+#viewBtn { display:inline-grid; place-items:center; padding:0; color:var(--muted); }
+#viewBtn svg { display:block; width:22px; height:22px; }
+#viewBtn[data-m="1"] { border-color:#d64541; box-shadow:0 0 0 1px #d64541; }
+#viewBtn[data-m="2"] { border-color:#2e8b57; box-shadow:0 0 0 1px #2e8b57; }
+#viewBtn[data-m="1"] .l1 { stroke:#d64541; }
+#viewBtn[data-m="2"] .l2 { stroke:#2e8b57; }
+.v1 .grid { grid-template-columns:1fr; }
+.v1 .card > a { min-height:74px; }
+.v2 .wrap { width:calc(1100px / var(--zoom,1)); max-width:none; margin:0; padding:0 24px 32px; zoom:calc(var(--zoom,1) * var(--vz,1)); }
+.v2 .grid { grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); }
+.v2 .hero-art { flex:0 1 340px; }
+.v2 .top-r span { display:inline; }
+.v2 .p-head, .v2 .chips, .v2 .meta, .v2 .body { padding-left:28px; padding-right:28px; }
 @media (hover:hover) { .card:hover { border-color:var(--accent); } }
 @media (min-width:640px) { .top-r span { display:inline; } .wrap { padding:0 24px 32px; } .p-head,.chips,.meta,.body { padding-left:28px; padding-right:28px; } }
 </style>
 <script>if (/; wv\)/.test(navigator.userAgent) || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) document.documentElement.classList.add("native");</script>
+<script>try{var m=JSON.parse(localStorage.getItem("ekran_view"));if(m===1||m===2){document.documentElement.classList.add("v"+m);}if(m===2){document.documentElement.style.setProperty("--vz",String(Math.min(1,document.documentElement.clientWidth/1100)));}}catch(e){}</script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="sp-tile"><svg viewBox="200 210 624 620" fill="none" stroke="#f4efe3" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"><rect x="232" y="372" width="560" height="340" rx="70"/><path d="M512 372L392 236M512 372L632 236M512 712V785M400 790H624"/><circle cx="432" cy="542" r="34" fill="#c0583f" stroke="none"/><circle cx="592" cy="542" r="34" fill="#c0583f" stroke="none"/></svg></div></div>
@@ -161,7 +181,7 @@ a { color:inherit; text-decoration:none; }
       <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
       <div>EKRAN<i>.</i></div>
     </div>
-    <div class="top-r"><span>Resmî kaynaklara giden rehber</span><button class="round" id="lockBtn" type="button" aria-label="Çocuk modundan çık" hidden>🔒</button><button class="round" id="setBtn" type="button" aria-label="Ayarlar" aria-expanded="false">⚙️</button><button class="round" id="themeBtn" type="button" aria-label="Temayı değiştir">🌙</button></div>
+    <div class="top-r"><span>Resmî kaynaklara giden rehber</span><button class="round" id="lockBtn" type="button" aria-label="Çocuk modundan çık" hidden>🔒</button><button class="round" id="setBtn" type="button" aria-label="Ayarlar" aria-expanded="false">⚙️</button><button class="round" id="viewBtn" type="button" aria-label="Görünümü değiştir" data-m="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="l1" d="M12 5 3 9.5 12 14 21 9.5 12 5z"/><path class="l2" d="M3 14.5 12 19 21 14.5"/></svg></button><button class="round" id="themeBtn" type="button" aria-label="Temayı değiştir">🌙</button></div>
   </header>
 
   <section class="set" id="pinBox" hidden aria-label="Çocuk modundan çık">
@@ -398,7 +418,7 @@ a { color:inherit; text-decoration:none; }
     });
     return box;
   }
-  function applyZoom() { document.documentElement.style.setProperty("--zoom", String(zoom)); }
+  function applyZoom() { document.documentElement.style.setProperty("--zoom", String(zoom)); fitNames(); }
 
   function noteOpen(key) {
     if (on("recent")) {
@@ -461,7 +481,7 @@ a { color:inherit; text-decoration:none; }
       }
     });
     a.appendChild(el("span", "badge", ch.ab));
-    var nm = el("span", "nm"); nm.appendChild(el("b", "", ch.name));
+    var nm = el("span", "nm"); var bn = el("b"); bn.appendChild(el("span", "", ch.name)); nm.appendChild(bn);
     if (ch.sub) nm.appendChild(el("small", "", ch.sub));
     a.appendChild(nm);
     var h = el("button", "hb" + (on ? " on" : ""), on ? "♥" : "♡");
@@ -494,6 +514,17 @@ a { color:inherit; text-decoration:none; }
     items.forEach(function (d) { g.appendChild(card(d)); });
     s.appendChild(h); s.appendChild(g); body.appendChild(s);
   }
+
+  var fitT = null;
+  function measureNames() {
+    Array.prototype.forEach.call(document.querySelectorAll(".nm b"), function (b) {
+      b.classList.remove("mq");
+      var d = b.scrollWidth - b.clientWidth;
+      if (d > 2) { b.style.setProperty("--d", (d + 6) + "px"); b.classList.add("mq"); }
+    });
+  }
+  function fitNames() { clearTimeout(fitT); fitT = setTimeout(measureNames, 60); }
+  window.addEventListener("resize", fitNames);
 
   function render() {
     var q = kid ? "" : norm(query), body = $("body"), shown = 0, n = 0, pool = all(), hinted = false;
@@ -540,6 +571,7 @@ a { color:inherit; text-decoration:none; }
     fl.forEach(function (d, i) { fg.appendChild(card(d, true, i, fl.length)); });
     $("favN").textContent = fl.length + " kaynak";
     $("favHint").hidden = fl.length > 0;
+    fitNames();
   }
 
   function chips() {
@@ -752,6 +784,26 @@ a { color:inherit; text-decoration:none; }
   btn.addEventListener("click", function () {
     var n = dark() ? "light" : "dark"; root.setAttribute("data-theme", n); save("ekran_theme", n); sync();
   });
+  var viewMode = load("ekran_view", 0);
+  if (viewMode !== 1 && viewMode !== 2) viewMode = 0;
+  var VLABEL = ["Görünüm: normal. Değiştirmek için dokun", "Görünüm: liste. Değiştirmek için dokun", "Görünüm: masaüstü. Değiştirmek için dokun"];
+  function setVz() {
+    var h = document.documentElement;
+    h.style.setProperty("--vz", String(Math.min(1, h.clientWidth / 1100)));
+  }
+  function applyView() {
+    var h = document.documentElement;
+    h.classList.toggle("v1", viewMode === 1);
+    h.classList.toggle("v2", viewMode === 2);
+    if (viewMode === 2) setVz();
+    var vb = $("viewBtn");
+    vb.setAttribute("data-m", String(viewMode));
+    vb.setAttribute("aria-label", VLABEL[viewMode]);
+    setTimeout(measureNames, 350);
+  }
+  $("viewBtn").addEventListener("click", function () { viewMode = (viewMode + 1) % 3; save("ekran_view", viewMode); applyView(); });
+  window.addEventListener("resize", function () { if (viewMode === 2) setVz(); });
+  applyView();
   sync(); chips(); render();
 })();
 </script>
